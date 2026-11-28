@@ -2,52 +2,186 @@
 import os
 import logging
 import asyncio
+import json
+import re
+import hashlib
+from pathlib import Path
+
 from telegram import Update
 from telegram.ext import (
     Application,
     CommandHandler,
     ContextTypes,
 )
+from telegram.constants import ParseMode
 
-TOKEN = os.getenv("BOT_TOKEN")
+import feedparser
+import httpx
 
 logging.basicConfig(
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    level=logging.INFO
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s"
 )
 
-subscribers = set()
+TOKEN = os.getenv("BOT_TOKEN")
+SUBSCRIBERS_FILE = Path("subscribers.json")
+SEEN_FILE = Path("seen.json")
 
+KEYWORDS = [
+    "pirate shop access token",
+    "pirate shop token",
+    "pirate token",
+    "pirate shop",
+    "пиратский токен",
+    "пиратский магазин",
+    "fortnite pirate token",
+]
+
+RSS_FEEDS = [
+    "https://www.reddit.com/r/FortniteLeaks/.rss",
+    "https://www.reddit.com/r/FortniteBR/.rss",
+    "https://www.reddit.com/r/FortniteCompetitive/.rss",
+    "https://www.google.com/alerts/feeds/00000000000000000000/00000000000000000000",
+]
+
+def load_json(path, default):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return default
+
+subscribers = set(load_json(SUBSCRIBERS_FILE, []))
+seen = set(load_json(SEEN_FILE, []))
+
+def save_data():
+    SUBSCRIBERS_FILE.write_text(
+        json.dumps(sorted(subscribers)),
+        encoding="utf-8"
+    )
+    SEEN_FILE.write_text(
+        json.dumps(sorted(seen)),
+        encoding="utf-8"
+    )
+
+def relevant(text):
+    text = text.lower()
+    return any(keyword in text for keyword in KEYWORDS)
+
+def classify(text):
+    text = text.lower()
+
+    if any(word in text for word in [
+        "leak", "leaked", "datamine", "rumor",
+        "rumour", "unconfirmed", "утечка", "слух"
+    ]):
+        return "⚠️ СЛУХ / УТЕЧКА"
+
+    return "ℹ️ НЕ ПРОВЕРЕНО"
+
+async def translate_to_russian(text):
+    # Перевод пока не подключён.
+    # До подключения переводчика показываем оригинал.
+    return text
+
+async def fetch_news():
+    articles = []
+
+    async with httpx.AsyncClient(
+        timeout=20,
+        headers={"User-Agent": "FortniteTokenNewsBot/1.0"}
+    ) as client:
+
+        for feed_url in RSS_FEEDS:
+            try:
+                response = await client.get(feed_url)
+                response.raise_for_status()
+
+                feed = feedparser.parse(response.text)
+
+                for entry in feed.entries:
+                    title = entry.get("title", "")
+                    summary = entry.get("summary", "")
+                    link = entry.get("link", "")
+
+                    content = title + " " + summary
+
+                    if not relevant(content):
+                        continue
+
+                    article_id = hashlib.sha256(
+                        (link or content).encode("utf-8")
+                    ).hexdigest()
+
+                    if article_id in seen:
+                        continue
+
+                    articles.append({
+                        "id": article_id,
+                        "title": title,
+                        "summary": summary,
+                        "link": link,
+                    })
+
+            except Exception:
+                logging.exception("Ошибка чтения RSS: %s", feed_url)
+
+    return articles
+
+async def send_news(app):
+    articles = await fetch_news()
+
+    for article in articles:
+        title = await translate_to_russian(article["title"])
+        summary = await translate_to_russian(article["summary"])
+
+        message = (
+            f"🏴‍☠️ <b>Новости Pirate Shop Access Token</b>\n\n"
+            f"{classify(article['title'] + ' ' + article['summary'])}\n\n"
+            f"<b>{title}</b>\n\n"
+            f"{summary[:2500]}\n\n"
+            f"🔗 <a href=\"{article['link']}\">Источник</a>"
+        )
+
+        for chat_id in list(subscribers):
+            try:
+                await app.bot.send_message(
+                    chat_id=chat_id,
+                    text=message,
+                    parse_mode=ParseMode.HTML,
+                    disable_web_page_preview=True,
+                )
+            except Exception:
+                logging.exception("Не удалось отправить сообщение")
+
+        seen.add(article["id"])
+        save_data()
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user_id = update.effective_chat.id
-    subscribers.add(user_id)
+    subscribers.add(update.effective_chat.id)
+    save_data()
 
     await update.message.reply_text(
-        "Привет! 🎮\n\n"
-        "Ты подписался на новости Fortnite!\n"
-        "Я буду присылать тебе свежие новости автоматически. 📰"
+        "🏴‍☠️ Привет!\n\n"
+        "Ты подписался на отслеживание Pirate Shop Access Token!\n\n"
+        "Я буду искать публикации о токене и отправлять их сюда.\n\n"
+        "Команды:\n"
+        "/news — проверить новости\n"
+        "/stop — отписаться"
     )
-
 
 async def stop(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user_id = update.effective_chat.id
-    subscribers.discard(user_id)
-
-    await update.message.reply_text(
-        "Ты отписался от новостей Fortnite."
-    )
-
+    subscribers.discard(update.effective_chat.id)
+    save_data()
+    await update.message.reply_text("Ты отписался от новостей. 👋")
 
 async def news(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(
-        "📰 Раздел новостей Fortnite скоро появится!"
-    )
-
+    await update.message.reply_text("🔎 Ищу публикации о пиратском токене...")
+    await send_news(context.application)
+    await update.message.reply_text("✅ Проверка завершена.")
 
 async def main():
     if not TOKEN:
-        raise RuntimeError("Не задан BOT_TOKEN!")
+        raise RuntimeError("Не задан BOT_TOKEN")
 
     app = Application.builder().token(TOKEN).build()
 
@@ -55,13 +189,13 @@ async def main():
     app.add_handler(CommandHandler("stop", stop))
     app.add_handler(CommandHandler("news", news))
 
-    print("Fortnite News Bot запущен!")
-
     await app.initialize()
     await app.start()
     await app.updater.start_polling()
-    await asyncio.Event().wait()
 
+    while True:
+        await send_news(app)
+        await asyncio.sleep(900)
 
 if __name__ == "__main__":
     asyncio.run(main())
