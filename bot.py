@@ -255,7 +255,7 @@ async def stop(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def news(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("🔎 Ищу публикации о пиратском токене...")
     await send_news(context.application)
-    await update.message.reply_text("✅ Проверка завершена.")
+    await update.message.reply_text("✅ Проверкахуй завершена.")
 
 async def main():
     if not TOKEN:
