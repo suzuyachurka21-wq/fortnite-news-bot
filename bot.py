@@ -35,28 +35,38 @@ KEYWORDS = [
     "pirate access",
     "pirate item shop",
     "pirate store token",
+    "pirate shop leak",
+    "pirate shop rumor",
+    "pirate shop rumors",
+    "fortnite pirate shop",
+    "fortnite pirate token",
+    "fortnite pirate store",
+    "pirate shop datamine",
+    "pirate shop unreleased",
+    "pirate shop coming soon",
+    "pirate shop speculation",
     "пиратский токен",
     "пиратский магазин",
-    "доступ к пиратскому магазину",
+    "пиратский магазин fortnite",
+    "утечка пиратского магазина",
+    "слухи о пиратском магазине",
 ]
 
 
 RSS_FEEDS = [
-    # Reddit
+    # Reddit — утечки и обсуждения
     "https://www.reddit.com/r/FortniteLeaks/.rss",
     "https://www.reddit.com/r/FortniteBR/.rss",
     "https://www.reddit.com/r/FortniteCompetitive/.rss",
+    "https://www.reddit.com/r/FortniteCreative/.rss",
 
-    # Google News — разные поисковые запросы
-    "https://news.google.com/rss/search?q=%22Pirate+Shop+Access%22+Fortnite&hl=en-US&gl=US&ceid=US:en",
-
-    "https://news.google.com/rss/search?q=%22Pirate+Shop+Token%22+Fortnite&hl=en-US&gl=US&ceid=US:en",
-
-    "https://news.google.com/rss/search?q=Fortnite+pirate+token+leak&hl=en-US&gl=US&ceid=US:en",
-
-    "https://news.google.com/rss/search?q=Fortnite+Treasure+Hunters+Pirate&hl=en-US&gl=US&ceid=US:en",
-
-    "https://news.google.com/rss/search?q=Fortnite+Pirate+Shop+Dexerto+OR+VGC+OR+GamesRadar&hl=en-US&gl=US&ceid=US:en",
+    # Google News — разные варианты поиска
+    "https://news.google.com/rss/search?q=Fortnite+pirate+shop&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=Fortnite+pirate+token&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=Fortnite+pirate+shop+leak&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=Fortnite+pirate+shop+rumor&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=Fortnite+pirate+shop+datamine&hl=en-US&gl=US&ceid=US:en",
+    "https://news.google.com/rss/search?q=%22Pirate+Shop+Access+Token%22&hl=en-US&gl=US&ceid=US:en",
 ]
 
 def load_json(path, default):
@@ -86,13 +96,24 @@ def classify(text):
     text = text.lower()
 
     if any(word in text for word in [
-        "leak", "leaked", "datamine", "rumor",
-        "rumour", "unconfirmed", "утечка", "слух"
+        "official", "confirmed", "epic games confirmed",
+        "официально", "подтверждено"
     ]):
-        return "⚠️ СЛУХ / УТЕЧКА"
+        return "🟢 ОФИЦИАЛЬНО / ПОДТВЕРЖДЕНО"
 
-    return "ℹ️ НЕ ПРОВЕРЕНО"
+    if any(word in text for word in [
+        "leak", "leaked", "datamine", "datamined",
+        "утечка", "слив", "датамайн"
+    ]):
+        return "🔴 УТЕЧКА"
 
+    if any(word in text for word in [
+        "rumor", "rumour", "speculation", "rumored",
+        "слух", "предположение", "возможно"
+    ]):
+        return "🟠 СЛУХ / ПРЕДПОЛОЖЕНИЕ"
+
+    return "🟡 НЕПРОВЕРЕННАЯ ИНФОРМАЦИЯ"
 
 async def translate_to_russian(text):
     if not text:
