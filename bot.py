@@ -32,9 +32,12 @@ KEYWORDS = [
     "pirate shop token",
     "pirate token",
     "pirate shop",
+    "pirate access",
+    "pirate item shop",
+    "pirate store token",
     "пиратский токен",
     "пиратский магазин",
-    "fortnite pirate token",
+    "доступ к пиратскому магазину",
 ]
 
 RSS_FEEDS = [
