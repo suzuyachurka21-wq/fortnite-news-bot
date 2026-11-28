@@ -140,8 +140,13 @@ async def translate_to_russian(text):
     return text
 
 
+
 async def fetch_news():
     articles = []
+    checked_feeds = 0
+    failed_feeds = 0
+    total_entries = 0
+    matched_entries = 0
 
     async with httpx.AsyncClient(
         timeout=20,
@@ -149,6 +154,7 @@ async def fetch_news():
     ) as client:
 
         for feed_url in RSS_FEEDS:
+            checked_feeds += 1
             try:
                 response = await client.get(feed_url)
                 response.raise_for_status()
@@ -156,6 +162,8 @@ async def fetch_news():
                 feed = feedparser.parse(response.text)
 
                 for entry in feed.entries:
+                    total_entries += 1
+
                     title = entry.get("title", "")
                     summary = entry.get("summary", "")
                     link = entry.get("link", "")
@@ -172,6 +180,8 @@ async def fetch_news():
                     if article_id in seen:
                         continue
 
+                    matched_entries += 1
+
                     articles.append({
                         "id": article_id,
                         "title": title,
@@ -180,9 +190,20 @@ async def fetch_news():
                     })
 
             except Exception:
+                failed_feeds += 1
                 logging.exception("Ошибка чтения RSS: %s", feed_url)
 
+    logging.info(
+        "ПОИСК: источников=%s, ошибок=%s, публикаций=%s, "
+        "подходящих новых=%s",
+        checked_feeds,
+        failed_feeds,
+        total_entries,
+        matched_entries,
+    )
+
     return articles
+
 
 async def send_news(app):
     articles = await fetch_news()
