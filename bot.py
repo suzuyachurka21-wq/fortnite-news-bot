@@ -78,10 +78,31 @@ def classify(text):
 
     return "ℹ️ НЕ ПРОВЕРЕНО"
 
+
 async def translate_to_russian(text):
-    # Перевод пока не подключён.
-    # До подключения переводчика показываем оригинал.
+    if not text:
+        return ""
+
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            response = await client.get(
+                "https://api.mymemory.translated.net/get",
+                params={
+                    "q": text[:450],
+                    "langpair": "en|ru",
+                },
+            )
+            response.raise_for_status()
+            data = response.json()
+
+            if data.get("responseStatus") == 200:
+                return data["responseData"]["translatedText"]
+
+    except Exception:
+        logging.exception("Ошибка перевода")
+
     return text
+
 
 async def fetch_news():
     articles = []
