@@ -40,11 +40,23 @@ KEYWORDS = [
     "доступ к пиратскому магазину",
 ]
 
+
 RSS_FEEDS = [
+    # Reddit
     "https://www.reddit.com/r/FortniteLeaks/.rss",
     "https://www.reddit.com/r/FortniteBR/.rss",
     "https://www.reddit.com/r/FortniteCompetitive/.rss",
+
+    # Google News — разные поисковые запросы
     "https://news.google.com/rss/search?q=%22Pirate+Shop+Access%22+Fortnite&hl=en-US&gl=US&ceid=US:en",
+
+    "https://news.google.com/rss/search?q=%22Pirate+Shop+Token%22+Fortnite&hl=en-US&gl=US&ceid=US:en",
+
+    "https://news.google.com/rss/search?q=Fortnite+pirate+token+leak&hl=en-US&gl=US&ceid=US:en",
+
+    "https://news.google.com/rss/search?q=Fortnite+Treasure+Hunters+Pirate&hl=en-US&gl=US&ceid=US:en",
+
+    "https://news.google.com/rss/search?q=Fortnite+Pirate+Shop+Dexerto+OR+VGC+OR+GamesRadar&hl=en-US&gl=US&ceid=US:en",
 ]
 
 def load_json(path, default):
