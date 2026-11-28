@@ -1,13 +1,14 @@
 
-name: Fortnite News Bot
+name: Check Fortnite News Bot
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "*/5 * * * *"
+  push:
+    branches:
+      - main
 
 jobs:
-  run-bot:
+  check:
     runs-on: ubuntu-latest
 
     steps:
@@ -22,7 +23,6 @@ jobs:
       - name: Install libraries
         run: pip install -r requirements.txt
 
-      - name: Start bot
-        env:
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-        run: python bot.py
+      - name: Check Python syntax
+        run: python -m py_compile bot.py
+
