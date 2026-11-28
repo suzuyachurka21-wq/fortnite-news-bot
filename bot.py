@@ -41,7 +41,7 @@ RSS_FEEDS = [
     "https://www.reddit.com/r/FortniteLeaks/.rss",
     "https://www.reddit.com/r/FortniteBR/.rss",
     "https://www.reddit.com/r/FortniteCompetitive/.rss",
-    "https://www.google.com/alerts/feeds/00000000000000000000/00000000000000000000",
+    "https://news.google.com/rss/search?q=%22Pirate+Shop+Access%22+Fortnite&hl=en-US&gl=US&ceid=US:en",
 ]
 
 def load_json(path, default):
